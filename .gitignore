@@ -1,0 +1,29 @@
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv/
+.env
+
+# Python Cache & IDEs
+__pycache__/
+*.py[cod]
+*$py.class
+.vscode/
+.idea/
+
+# AI/ML Model Weights (DO NOT PUSH TO GITHUB - 850MB+)
+models/
+*.safetensors
+*.bin
+*.pt
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log
+
+# Reference Plans & Drafts (Ignored)
+MONGO_BUILD_PLAN.md
+indictrans2-complete-dev-plan.md
+

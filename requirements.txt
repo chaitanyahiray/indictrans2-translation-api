@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+motor
+torch
+transformers
+sentencepiece
+sacremoses
+ctranslate2
+pydantic-settings
+python-dotenv
+httpx
+pytest
+pytest-asyncio
+dnspython
