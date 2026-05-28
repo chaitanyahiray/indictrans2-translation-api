@@ -1,6 +1,15 @@
-# 🌐 IndicTrans2 Translation Cache API
+<div align="center">
+  
+# 🌐 IndicTrans2 Translation API
 
-A production-ready, ultra-fast Translation Microservice built with **FastAPI**, **IndicTrans2 (AI4Bharat)**, and **MongoDB** for caching. Designed to serve high-quality translations for English to Indian languages (and vice versa) with sub-millisecond repeat-request speeds.
+[![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/) [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org) [![PyTorch](https://img.shields.io/badge/PyTorch-%23EE4C2C.svg?style=for-the-badge&logo=PyTorch&logoColor=white)](https://pytorch.org/) [![MongoDB](https://img.shields.io/badge/MongoDB-%234ea94b.svg?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+
+**A production-ready, ultra-fast Translation Microservice built for English ↔ Indian languages.**<br>
+*Designed to serve high-quality translations with sub-millisecond repeat-request speeds.*
+
+</div>
+
+---
 
 This API is designed to be self-hosted on any Virtual Machine (VM) or cloud server and integrated seamlessly with any modern web or mobile application.
 
