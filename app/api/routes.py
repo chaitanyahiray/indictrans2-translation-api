@@ -1,4 +1,5 @@
 import time
+import asyncio
 import logging
 from fastapi import APIRouter, HTTPException, Header, Depends
 from pydantic import BaseModel
@@ -6,7 +7,7 @@ from app.schemas.translation import (
     TranslateRequest, TranslateResponse,
     BatchTranslateRequest, BatchTranslateResponse
 )
-from app.services.translator import translator
+from app.services.translator import translator, _executor
 from app.services.cache import get_cached_translation, save_to_cache, save_request_log
 from app.config import settings
 from app.db.mongodb import db
@@ -61,9 +62,13 @@ async def translate(
                 model_version=settings.MODEL_VERSION
             )
 
-    # 2. Translate using the model
+    # 2. Translate using the model — run in thread pool so the async event loop is never blocked
     try:
-        translated = translator.translate(req.text, req.source, req.target)
+        loop = asyncio.get_event_loop()
+        translated = await loop.run_in_executor(
+            _executor,
+            lambda: translator.translate(req.text, req.source, req.target)
+        )
     except Exception as e:
         logger.error(f"Translation error: {str(e)}")
         raise HTTPException(status_code=500, detail="Translation engine error")
@@ -93,26 +98,63 @@ async def translate_batch(
     if len(req.texts) > 20:
         raise HTTPException(status_code=400, detail="Maximum 20 texts per batch.")
 
+    t_batch_start = time.time()
     results = []
-    for text in req.texts:
-        t_item = time.time()
-        cached = None
-        if not req.force_refresh:
-            cached = await get_cached_translation(text, req.target)
-            
-        if cached:
-            latency_ms = (time.time() - t_item) * 1000
-            await save_request_log(text, req.source, req.target, cached, True, latency_ms)
+
+    # --- Step 1: Fan-out ALL cache lookups in parallel (asyncio.gather) ---
+    # Sequential lookups add N × ~35ms overhead for N items.
+    # Parallel gather collapses that to a single ~35ms round-trip regardless of N.
+    hit_results = {}    # index -> cached translated string
+    miss_indices = []   # indices that need model inference
+    miss_texts = []     # actual texts for those indices
+
+    if not req.force_refresh:
+        cache_lookups = await asyncio.gather(
+            *[get_cached_translation(text, req.target) for text in req.texts]
+        )
+        for i, (text, cached) in enumerate(zip(req.texts, cache_lookups)):
+            if cached:
+                hit_results[i] = cached
+            else:
+                miss_indices.append(i)
+                miss_texts.append(text)
+    else:
+        miss_indices = list(range(len(req.texts)))
+        miss_texts = list(req.texts)
+
+    # --- Step 2: Run ONE batched model forward pass for all cache misses ---
+    translated_misses = []
+    if miss_texts:
+        loop = asyncio.get_event_loop()
+        translated_misses = await loop.run_in_executor(
+            _executor,
+            lambda: translator.translate_batch_native(miss_texts, req.source, req.target)
+        )
+        # Fan-out all cache saves in parallel too
+        await asyncio.gather(
+            *[save_to_cache(text, req.source, req.target, translated)
+              for text, translated in zip(miss_texts, translated_misses)]
+        )
+
+    # --- Step 3: Reassemble results in original order and log ---
+    miss_iter = iter(zip(miss_indices, translated_misses))
+    next_miss = next(miss_iter, None)
+
+    for i, text in enumerate(req.texts):
+        t_item_latency = (time.time() - t_batch_start) * 1000
+        if i in hit_results:
+            translated = hit_results[i]
+            await save_request_log(text, req.source, req.target, translated, True, t_item_latency)
             results.append(TranslateResponse(
-                translated=cached, source=req.source,
+                translated=translated, source=req.source,
                 target=req.target, cached=True,
                 model_version=settings.MODEL_VERSION
             ))
         else:
-            translated = translator.translate(text, req.source, req.target)
-            latency_ms = (time.time() - t_item) * 1000
-            await save_to_cache(text, req.source, req.target, translated)
-            await save_request_log(text, req.source, req.target, translated, False, latency_ms)
+            # Consume from miss results in order
+            _, translated = next_miss
+            next_miss = next(miss_iter, None)
+            await save_request_log(text, req.source, req.target, translated, False, t_item_latency)
             results.append(TranslateResponse(
                 translated=translated, source=req.source,
                 target=req.target, cached=False,

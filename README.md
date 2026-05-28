@@ -181,31 +181,26 @@ Translate a list of strings at once. Highly recommended for static page layouts.
 
 ---
 
-## 📋 Translation Rules & Supported Languages
+## 📋 Developer Guide & API Rules
 
-### Supported Language Codes
-The underlying model uses full **Flores-200 tags** for source and target:
-*   `eng_Latn` (English)
-*   `hin_Deva` (Hindi)
-*   `mar_Deva` (Marathi)
-*   `ben_Beng` (Bengali)
-*   `tam_Taml` (Tamil)
-*   `tel_Telu` (Telugu)
-*   `guj_Gujr` (Gujarati)
-*   `kan_Knda` (Kannada)
-*   `mal_Mlym` (Malayalam)
-*   `pan_Guru` (Punjabi)
+We have separated the API documentation and integration rules into a dedicated guide for developers integrating this API into their frontend or CMS.
 
----
+> [!IMPORTANT]  
+> If you are a developer calling this API from your app, you **must** read the developer guide to avoid causing severe performance bottlenecks.
 
-## 📜 Development Guidelines & Rules
+👉 **[Read the Developer Guide & API Rules (RULES.md)](./RULES.md)**
 
-1.  **Do Not Push Model Weights to Git**: The `models/` directory contains folders and bin files exceeding 800MB. Ensure `.gitignore` is active and never use force commit to upload raw models.
-2.  **API Keys Management**: Never share or hardcode the `.env` secret file in your source repository. Use environment variables on VMs.
-3.  **Background Tasks**: For translating dynamic blogs and long contents, trigger requests asynchronously using background workers to avoid client HTTP timeouts.
+Inside `RULES.md` you will find:
+1. Environment Variable & Header requirements.
+2. Flores-200 Language Codes.
+3. **The 6 Golden Rules of Integration** (Batching, HTML stripping, caching strategy).
+4. Code examples on how to safely translate rich text (HTML) using Virtual DOMs.
+5. Complete API Reference (`/health`, `/translate`, `/translate/batch`).
 
 ---
+
 
 ## 📄 License
 
-This project is licensed under the **MIT License**. You are free to use, modify, distribute, and self-host this project on any VM for private or commercial purposes.
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details. You are free to use, modify, distribute, and self-host this project on any VM for private or commercial purposes.
+
